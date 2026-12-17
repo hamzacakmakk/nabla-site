@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Get Nabla</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1E1856">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #1E1856;
+         font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #F4F2FF; }
+  main { width: min(420px, 100%); padding: 32px 24px; text-align: center; }
+  h1 { font-size: 26px; margin: 12px 0 4px; }
+  p { margin: 0 0 20px; color: #C9C3F0; }
+  .logo { width: 72px; height: 72px; border-radius: 18px; background: linear-gradient(135deg, #6C63FF, #34B6F1);
+          display: inline-grid; place-items: center; font-size: 40px; font-weight: 700; color: #fff; }
+  a.btn { display: block; margin: 10px 0; padding: 15px 18px; border-radius: 14px; font-weight: 600;
+          text-decoration: none; color: #1E1856; background: #fff; }
+  a.btn.alt { background: transparent; color: #fff; border: 1px solid #5B54A8; }
+  .hint { display: none; margin-top: 18px; padding: 12px 14px; border-radius: 12px; background: #2A2370;
+          font-size: 14px; color: #DCD8FF; }
+  .hint.on { display: block; }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo" aria-hidden="true">∇</div>
+  <h1>Nabla Math</h1>
+  <p id="msg">Opening your app store…</p>
+  <a class="btn" id="ios" href="https://apps.apple.com/app/id6796978565">Download on the App Store</a>
+  <a class="btn" id="android" href="https://play.google.com/store/apps/details?id=com.hamzacakmak.nabla">Get it on Google Play</a>
+  <a class="btn alt" href="https://nabla.works/">Visit nabla.works</a>
+  <div class="hint" id="hint">Store didn't open? Tap <b>⋯</b> at the top right, then <b>Open in browser</b>.</div>
+</main>
+<script>
+(function () {
+  var IOS_ID = '6796978565';
+  var PKG = 'com.hamzacakmak.nabla';
+  var APP_STORE = 'https://apps.apple.com/app/id' + IOS_ID;
+  var PLAY_WEB = 'https://play.google.com/store/apps/details?id=' + PKG;
+  var MARKET = 'market://details?id=' + PKG;
+  var INTENT = 'intent://details?id=' + PKG + '#Intent;scheme=market;package=com.android.vending;' +
+               'S.browser_fallback_url=' + encodeURIComponent(PLAY_WEB) + ';end';
+  var ITMS = 'itms-apps://apps.apple.com/app/id' + IOS_ID;
+
+  var ua = navigator.userAgent || '';
+  var android = /Android/i.test(ua);
+  var ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var inApp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|Messenger|musical_ly|TikTok|Bytedance|Snapchat|LinkedInApp|Threads/i.test(ua);
+  var bot = /bot|crawl|spider|slurp|facebookexternalhit|Lighthouse|PageSpeed|Headless/i.test(ua);
+  // ?m= forces one method, to test which one a given phone + app accepts
+  var forced = (location.search.match(/[?&]m=([a-z]+)/) || [])[1];
+
+  var iosBtn = document.getElementById('ios');
+  var androidBtn = document.getElementById('android');
+  var hint = document.getElementById('hint');
+
+  // the right button first, the wrong one hidden
+  if (android) { iosBtn.style.display = 'none'; androidBtn.href = inApp ? MARKET : INTENT; }
+  if (ios) { androidBtn.style.display = 'none'; }
+  if (!android && !ios) { document.getElementById('msg').textContent = 'College math practice for iPhone and Android.'; return; }
+  if (bot) return;
+
+  function go(url) { window.location.href = url; }
+
+  // a custom scheme in a hidden frame: if nothing handles it, the page stays as it is
+  function frame(url) {
+    var f = document.createElement('iframe');
+    f.style.display = 'none';
+    f.src = url;
+    document.body.appendChild(f);
+  }
+
+  // the page went to the background = a store app opened
+  var left = false;
+  document.addEventListener('visibilitychange', function () { if (document.hidden) left = true; });
+  window.addEventListener('pagehide', function () { left = true; });
+  function thenIfStill(ms, fn) { setTimeout(function () { if (!left) fn(); }, ms); }
+
+  if (forced) {
+    var table = { market: MARKET, intent: INTENT, play: PLAY_WEB, itms: ITMS, appstore: APP_STORE };
+    if (forced === 'frame') frame(android ? MARKET : ITMS);
+    else if (table[forced]) go(table[forced]);
+    return;
+  }
+
+  if (ios) {
+    if (inApp) {
+      // in-app browsers may not hand https store links to the App Store: try its scheme, then the link
+      frame(ITMS);
+      thenIfStill(900, function () { go(APP_STORE); });
+      thenIfStill(2500, function () { hint.classList.add('on'); });
+    } else {
+      go(APP_STORE); // Safari opens the App Store app straight from this link
+    }
+    return;
+  }
+
+  // Android
+  if (inApp) {
+    // Instagram's webview shows a blank page for intent:// URLs, and a failed top-level market:// would
+    // replace this page with an error: try market:// in a frame, then leave the tap (market://) to them
+    frame(MARKET);
+    thenIfStill(1500, function () {
+      document.getElementById('msg').textContent = 'Tap below to open Google Play.';
+      hint.classList.add('on');
+    });
+  } else {
+    go(INTENT); // Chrome and Samsung Internet open the Play Store app, else fall back to the web listing
+  }
+})();
+</script>
+</body>
+</html>
